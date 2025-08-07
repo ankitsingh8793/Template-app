@@ -1,0 +1,28 @@
+# Ignore secrets and sensitive data
+.env
+env.txt
+encryption.txt
+.byebug_history
+
+# Ignore logs and temp
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# Ignore system artifacts
+*.swp
+*.swo
+.DS_Store
+
+# Ignore storage
+/storage/*
+!/storage/.keep
+
+# Ignore bundler and npm
+/vendor/bundle
+/node_modules
+
+# Ignore coverage, public assets
+/coverage/
+/public/assets/*
