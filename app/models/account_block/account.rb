@@ -1,0 +1,54 @@
+module AccountBlock
+  class Account < AccountBlock::ApplicationRecord
+    ActiveSupport.run_load_hooks(:account, self)
+    self.table_name = :accounts
+    has_one_attached :profile_picture
+
+    include Wisper::Publisher
+    include ActiveStorage::Blob::Analyzable
+
+    has_secure_password
+    after_validation :parse_full_phone_number
+    before_create :generate_api_key
+# Protected Area Start
+    has_one :blacklist_user, class_name: "AccountBlock::BlackListUser", dependent: :destroy
+# Protected Area End
+    after_save :set_black_listed_user
+
+    enum status: %i[regular suspended deleted]
+
+    scope :active, -> { where(activated: true) }
+    scope :existing_accounts, -> { where(status: ["regular", "suspended"]) }
+    
+    def name
+      [first_name, last_name].compact.join(' ').strip
+    end
+
+    private
+
+    def parse_full_phone_number
+      phone = Phonelib.parse(full_phone_number)
+      self.full_phone_number = phone.sanitized
+      self.country_code = phone.country_code
+      self.phone_number = phone.raw_national
+    end
+
+    def generate_api_key
+      loop do
+        @token = SecureRandom.base64.tr("+/=", "Qrt")
+        break @token unless Account.exists?(unique_auth_id: @token)
+      end
+      self.unique_auth_id = @token
+    end
+
+    def set_black_listed_user
+      if is_blacklisted_previously_changed?
+        if is_blacklisted
+          AccountBlock::BlackListUser.create(account_id: id)
+        else
+          blacklist_user.destroy
+        end
+      end
+    end
+  end
+end
